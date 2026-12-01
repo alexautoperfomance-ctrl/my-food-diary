@@ -13,7 +13,7 @@
 <style>
 :root{color-scheme:light;--bg:#f4f6f3;--card:#fff;--ink:#17251f;--muted:#68756e;--accent:#237653;--line:#e4e9e5}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
-header{padding:18px 2px 12px}h1{font-size:27px;margin:0 0 5px}small,.muted{color:var(--muted)}.date{font-size:14px}
+header{padding:18px 2px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ver{font-size:13px;color:var(--muted);padding-top:8px;white-space:nowrap}h1{font-size:27px;margin:0 0 5px}small,.muted{color:var(--muted)}.date{font-size:14px}
 .card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 12px #17251f0a}
 h2{font-size:18px;margin:0 0 12px}.totals{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .metric{background:#f3f7f4;border-radius:13px;padding:12px}.metric b{display:block;font-size:23px}.metric span{font-size:12px;color:var(--muted)}
@@ -29,7 +29,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px}
 </style>
 </head>
 <body>
-<header><h1>Мой рацион</h1><div class="date" id="today"></div></header>
+<header><div><h1>Мой рацион</h1><div class="date" id="today"></div></div><div class="ver">v1.1.0</div></header>
 <section class="card">
 <h2>Итого за день</h2>
 <div class="totals">
@@ -67,6 +67,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px}
 <footer>Данные хранятся в этом браузере на этом устройстве. Значения КБЖУ ориентировочные — проверяй этикетку и уточняй состав.</footer>
 <script>
 const $=id=>document.getElementById(id);
+const VERSION='1.1.0';
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const storeKey='my-food-diary-v1';
 let db=JSON.parse(localStorage.getItem(storeKey)||'{}');
@@ -87,8 +88,11 @@ function add(x){dayData().push(x);save();render()}
 const foods=[
  {keys:['гречка','греч'],name:'Гречка варёная',k:110,p:3.6,f:1.1,b:21.3},
  {keys:['курица','курин'],name:'Курица готовая',k:165,p:31,f:3.6,b:0},
- {keys:['кола','кока-кола','добрый cola','добрый кола'],name:'Кола обычная',k:42,p:0,f:0,b:10.6},
- {keys:['капучино'],name:'Капучино',k:45,p:2.2,f:2.2,b:3.5},
+ {keys:['кола','кока-кола','добрый cola','добрый кола'],name:'Кола обычная',k:42,p:0,f:0,b:10.6,defaultAmount:330},
+ {keys:['капучино'],name:'Капучино',k:45,p:2.2,f:2.2,b:3.5,defaultAmount:200},
+ {keys:['латте'],name:'Латте',k:45,p:2.2,f:2.3,b:3.6,defaultAmount:250},
+ {keys:['кофе'],name:'Кофе',k:2,p:.2,f:0,b:0,defaultAmount:200},
+ {keys:['чай'],name:'Чай',k:1,p:0,f:0,b:0,defaultAmount:200},
  {keys:['пельмени','пельмень'],name:'Пельмени готовые',k:253,p:10.7,f:12,b:25.3},
  {keys:['рис варёный','рис'],name:'Рис варёный',k:130,p:2.7,f:.3,b:28},
  {keys:['овсянка','овсяная каша'],name:'Овсяная каша на воде',k:71,p:2.5,f:1.5,b:12},
@@ -96,22 +100,104 @@ const foods=[
  {keys:['творог'],name:'Творог 5%',k:121,p:17,f:5,b:1.8},
  {keys:['банан'],name:'Банан',k:89,p:1.1,f:.3,b:22.8},
  {keys:['яблоко'],name:'Яблоко',k:52,p:.3,f:.2,b:14},
- {keys:['хлеб'],name:'Хлеб',k:250,p:8,f:3,b:48}
+ {keys:['хлеб'],name:'Хлеб',k:250,p:8,f:3,b:48,defaultAmount:30,split:true},
+ {keys:['сахар'],name:'Сахар',k:387,p:0,f:0,b:99.8,defaultAmount:5,split:true},
+ {keys:['сироп'],name:'Сироп',k:300,p:0,f:0,b:75,defaultAmount:20,split:true},
+ {keys:['мёд','мед'],name:'Мёд',k:329,p:.8,f:0,b:80,defaultAmount:10,split:true},
+ {keys:['сливк'],name:'Сливки',k:118,p:2.8,f:10,b:4,defaultAmount:20,split:true},
+ {keys:['молоко'],name:'Молоко',k:52,p:2.8,f:2.5,b:4.7,defaultAmount:50,split:true},
+ {keys:['котлет'],name:'Котлета',k:250,p:16,f:18,b:8,defaultAmount:100,split:true},
+ {keys:['сметан'],name:'Сметана',k:206,p:2.8,f:20,b:3.2,defaultAmount:30,split:true},
+ {keys:['соус'],name:'Соус',k:80,p:1,f:5,b:8,defaultAmount:30,split:true},
+ {keys:['блин'],name:'Блины',k:227,p:6,f:9,b:30,defaultAmount:150},
+ {keys:['пирог'],name:'Пирог',k:250,p:6,f:10,b:35,defaultAmount:150}
 ];
-function parseSpeech(){
- let t=$('speech').value.toLowerCase(), found=0;
- // Split by commas, conjunctions and semicolons; each phrase should contain a food and amount.
- let parts=t.split(/[,;\n]|(?:\s+и\s+)/).map(s=>s.trim()).filter(Boolean);
- for(let part of parts){
-  let food=foods.find(f=>f.keys.some(k=>part.includes(k)));
-  let m=part.match(/(\d+(?:[.,]\d+)?)\s*(кг|грамм(?:а|ов)?|гр|г\b|мл|литр(?:а|ов)?|л\b)/i);
-  if(!food||!m)continue;
-  let amount=parseFloat(m[1].replace(',','.'));let unit=m[2].toLowerCase();
-  if(unit==='кг'||unit.startsWith('литр')||unit==='л')amount*=1000;
-  let factor=amount/100;
-  add({name:food.name,amount:fmt(amount),k:food.k*factor,p:food.p*factor,f:food.f*factor,b:food.b*factor});
-  found++;
+function findFood(part){
+ let best=null,len=0;
+ for(const f of foods){
+  for(const k of f.keys){
+   if(part.includes(k)&&k.length>len){best=f;len=k.length;}
+  }
  }
+ return best;
+}
+function isCompoundDish(s){
+ return /пирог\s+с\s+/.test(s) || /чай\s+с\s+лимон/.test(s);
+}
+function isSplitFoodPhrase(s){
+ const f=findFood(s);
+ return !!(f&&f.split);
+}
+function splitByWith(p){
+ if(isCompoundDish(p)) return [p];
+ const re=/\s+со?\s+/g;
+ let last=0, out=[], m, any=false;
+ while((m=re.exec(p))){
+  const right=p.slice(m.index+m[0].length);
+  if(isSplitFoodPhrase(right)){
+   const left=p.slice(last,m.index).trim();
+   if(left) out.push(left);
+   last=m.index+m[0].length;
+   any=true;
+  }
+ }
+ const rest=p.slice(last).trim();
+ if(rest) out.push(rest);
+ return any&&out.length?out:[p];
+}
+function splitParts(t){
+ const raw=t.split(/[;\n]+|,(?!\d)/).map(s=>s.trim()).filter(Boolean);
+ const parts=[];
+ for(const chunk of raw){
+  for(const p of chunk.split(/\s+(?:и|плюс)\s+/).map(s=>s.trim()).filter(Boolean)){
+   parts.push(...splitByWith(p));
+  }
+ }
+ return parts;
+}
+function normalizeUnits(s){
+ s=s.replace(/чайн(?:ой|ая|ыми|ые|ых|ую)\s+ложк(?:ами|ой|и|а|ах|ек|у)?/gi,'чайнложка');
+ s=s.replace(/стол(?:овой|овая|овыми|овые|овых|овую)\s+ложк(?:ами|ой|и|а|ах|ек|у)?/gi,'столложка');
+ s=s.replace(/ч\.\s*л\.?/gi,'чайнложка');
+ s=s.replace(/ст\.\s*л\.?/gi,'столложка');
+ return s;
+}
+function parseAmount(part,food){
+ const s=normalizeUnits(part);
+ let m=s.match(/(\d+(?:[.,]\d+)?)?\s*(чайнложка|столложка|пакетик(?:а|ов|ом|ами|и)?|кубик(?:а|ов|ом|ами|и)?|ложк(?:ами|ой|и|а|ах|ек|у)?)/i);
+ if(m&&(m[1]||/чайнложка|столложка|пакетик|кубик|ложк/i.test(m[2]))){
+  const n=m[1]?parseFloat(m[1].replace(',','.')):1;
+  const u=m[2].toLowerCase();
+  const per=u.startsWith('стол')?15:5;
+  return n*per;
+ }
+ m=s.match(/(\d+(?:[.,]\d+)?)\s*(кг|грамм(?:а|ов)?|мл|литр(?:а|ов)?|гр(?![а-яё])|г(?![а-яё])|л(?![а-яё]))/i);
+ if(m){
+  let n=parseFloat(m[1].replace(',','.'));
+  const u=m[2].toLowerCase();
+  if(u==='кг'||u.startsWith('литр')||u==='л') n*=1000;
+  return n;
+ }
+ if(food&&food.defaultAmount) return food.defaultAmount;
+ return null;
+}
+function parseFoodItems(text){
+ const t=String(text||'').toLowerCase();
+ const items=[];
+ for(const part of splitParts(t)){
+  const food=findFood(part);
+  const amount=parseAmount(part,food);
+  if(!food||amount==null||!Number.isFinite(amount)||amount<=0) continue;
+  const factor=amount/100;
+  items.push({name:food.name,amount:fmt(amount),k:food.k*factor,p:food.p*factor,f:food.f*factor,b:food.b*factor});
+ }
+ return items;
+}
+window.parseFoodItems=parseFoodItems;
+function parseSpeech(){
+ const items=parseFoodItems($('speech').value);
+ items.forEach(add);
+ const found=items.length;
  $('hint').textContent=found?`Добавлено продуктов: ${found}. Проверь список ниже.`:'Не удалось уверенно распознать продукты и количество. Добавь вручную или уточни запись. Пример: «гречка 200 г, курица 150 г».';
 }
 $('parse').onclick=parseSpeech;
